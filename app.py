@@ -1,42 +1,44 @@
 import streamlit as st
-from openai import OpenAI
 
-client = OpenAI(api_key=st.secrets["OPENAI_API_KEY"])
-
-st.title("🍕 Pizza Chatbot")
+st.title("🍕 Pizza Chatbot (Free Version)")
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
+if "order" not in st.session_state:
+    st.session_state.order = {}
+
 for msg in st.session_state.messages:
     st.chat_message(msg["role"]).write(msg["content"])
 
-user_input = st.chat_input("Order your pizza...")
+def bot_reply(text):
+    text = text.lower()
+
+    if "menu" in text:
+        return "Menu:\n- Margherita ($8)\n- Pepperoni ($10)\n- BBQ Chicken ($12)"
+
+    elif "order" in text:
+        return "Which pizza do you want?"
+
+    elif "margherita" in text or "pepperoni" in text or "bbq" in text:
+        st.session_state.order["pizza"] = text
+        return "What size? (small / medium / large)"
+
+    elif "small" in text or "medium" in text or "large" in text:
+        st.session_state.order["size"] = text
+        return "Enter your address"
+
+    elif "address" in text or "street" in text:
+        st.session_state.order["address"] = text
+        return f"Order placed 🎉\n{st.session_state.order}"
+
+    else:
+        return "Type 'menu' or 'order'"
+
+user_input = st.chat_input("Type here...")
 
 if user_input:
     st.session_state.messages.append({"role": "user", "content": user_input})
-
-    system_prompt = """
-    You are a pizza shop assistant.
-    Help users order pizza.
-
-    Menu:
-    - Margherita ($8)
-    - Pepperoni ($10)
-    - BBQ Chicken ($12)
-
-    Ask for size and address before confirming.
-    """
-
-    response = client.chat.completions.create(
-        model="gpt-5-mini",
-        messages=[
-            {"role": "system", "content": system_prompt},
-            *st.session_state.messages
-        ]
-    )
-
-    reply = response.choices[0].message.content
-
+    reply = bot_reply(user_input)
     st.session_state.messages.append({"role": "assistant", "content": reply})
     st.chat_message("assistant").write(reply)
